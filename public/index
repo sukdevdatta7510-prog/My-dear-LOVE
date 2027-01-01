@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>আমাদের গোপন চ্যাট 💌</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', sans-serif; }
+    body {
+      height: 100dvh;
+      background: linear-gradient(135deg, #ffe8f2 0%, #f4e8ff 50%, #fff2e8 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      color: #3d2437;
+    }
+
+    /* সিক্রেট পিন লক স্ক্রিন */
+    .lock-card {
+      width: 92%;
+      max-width: 380px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border: 2px solid #fff;
+      border-radius: 28px;
+      padding: 34px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(214, 114, 158, 0.22);
+      display: none;
+    }
+    .lock-card.shake { animation: shake 0.35s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-6px); }
+    }
+    .lock-icon {
+      width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 22px;
+      background: linear-gradient(135deg, #ffe0ec, #f0e3ff);
+      display: flex; justify-content: center; align-items: center; font-size: 32px;
+    }
+    .lock-card h2 { font-size: 22px; margin-bottom: 6px; }
+    .lock-card p { font-size: 14px; color: #7d5f75; margin-bottom: 20px; }
+    .pin-input {
+      width: 100%; padding: 13px; border-radius: 15px; border: 2px solid #f2d5e3;
+      background: #fffafd; font-size: 20px; text-align: center; letter-spacing: 6px;
+      outline: none; margin-bottom: 8px;
+    }
+    .pin-input::placeholder { letter-spacing: 0; font-size: 14px; color: #b093a8; }
+    .pin-error { color: #d93860; font-size: 13px; min-height: 20px; margin-bottom: 8px; }
+    .unlock-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 15px;
+      background: linear-gradient(135deg, #f06d9e, #c86dd7); color: #fff;
+      font-size: 15.5px; font-weight: 600; cursor: pointer;
+    }
+
+    /* ফুল চ্যাট শেল */
+    .chat-shell {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      max-width: 680px;
+      height: 100dvh;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 45px rgba(189, 102, 146, 0.16);
+      position: relative;
+    }
+    @media (min-width: 720px) {
+      .chat-shell { height: 94dvh; border-radius: 26px; overflow: hidden; border: 2px solid #fff; }
+    }
+
+    /* হেডার */
+    .chat-header {
+      padding: 13px 16px;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid #f3dce8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 5;
+    }
+    .header-left { display: flex; align-items: center; gap: 11px; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, #f78db5, #c887e8);
+      display: flex; justify-content: center; align-items: center;
+      font-size: 20px; color: #fff; flex-shrink: 0;
+    }
+    .header-info h1 { font-size: 16.5px; line-height: 1.2; }
+    .live-status { font-size: 12.5px; color: #8c6e84; margin-top: 2px; }
+    .live-status.online { color: #248f48; font-weight: 600; }
+    .live-status.typing { color: #d64682; font-weight: 600; }
+
+    .header-actions { display: flex; gap: 7px; }
+    .pill-btn {
+      border: 1.5px solid #f0cfe0; background: #fff7fb; color: #8c456b;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn:hover { background: #ffeaf3; }
+
+    /* মুড ড্রয়ার */
+    .mood-drawer {
+      display: none;
+      background: #fff9fc;
+      border-bottom: 1.5px solid #f2d5e3;
+      padding: 14px 16px;
+      z-index: 4;
+    }
+    .mood-drawer.show { display: block; }
+    .drawer-title { font-size: 13px; font-weight: 700; color: #6e4260; margin-bottom: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      border: 1.5px solid #f0cfe0; background: #fff; color: #6b4661;
+      padding: 5px 11px; border-radius: 999px; font-size: 12.5px; cursor: pointer;
+    }
+    .chip.active { background: #e86b9e; color: #fff; border-color: #e86b9e; }
+    .mood-send-btn {
+      width: 100%; padding: 9px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #f06d9e, #c86dd7); color: #fff;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+
+    /* চ্যাট মেসেজ এরিয়া */
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+    .empty-chat {
+      margin: auto; text-align: center; color: #8c6e84;
+      background: rgba(255, 255, 255, 0.75); padding: 26px 20px;
+      border-radius: 22px; max-width: 320px; font-size: 14.5px; line-height: 1.6;
+    }
+
+    .msg-row { display: flex; flex-direction: column; max-width: 84%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      position: relative;
+      padding: 11px 14px;
+      border-radius: 20px;
+      box-shadow: 0 3px 12px rgba(99, 52, 81, 0.07);
+      word-break: break-word;
+      min-width: 80px;
+    }
+    .msg-row.mine .bubble {
+      background: linear-gradient(135deg, #f06d9e, #c86dd7);
+      color: #fff;
+      border-bottom-right-radius: 6px;
+    }
+    .msg-row.theirs .bubble {
+      background: #fff;
+      color: #3d2437;
+      border: 1px solid #f4dce9;
+      border-bottom-left-radius: 6px;
+    }
+
+    /* কোট-রিপ্লাই ব্লক */
+    .quoted-box {
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      margin-bottom: 7px;
+      border-left: 3px solid currentColor;
+      background: rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+    }
+    .msg-row.theirs .quoted-box { background: #faf1f6; color: #6e4e66; border-left-color: #e86b9e; }
+    .quoted-sender { font-weight: 700; font-size: 11.5px; display: block; margin-bottom: 2px; }
+
+    .mood-pill-in-msg {
+      display: inline-flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px;
+    }
+    .mood-badge {
+      font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .msg-row.theirs .mood-badge { background: #ffeaf3; color: #b54072; }
+
+    .msg-text { font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
+
+    .bubble-media {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 6px; margin-top: 6px;
+    }
+    .bubble-media img, .bubble-media video {
+      width: 100%; max-height: 240px; object-fit: cover; border-radius: 13px; display: block; background: #000;
+    }
+
+    .bubble-audio { margin-top: 6px; width: 220px; max-width: 100%; height: 36px; }
+
+    /* রিয়্যাকশন ও মেসেজ অ্যাকশন */
+    .reactions-display {
+      display: flex; gap: 4px; margin-top: -8px; z-index: 2; padding: 0 6px;
+    }
+    .react-pill {
+      background: #fff; border: 1px solid #f0d3e2; border-radius: 999px;
+      padding: 1px 7px; font-size: 13px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .msg-meta-bar {
+      display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 0 4px;
+      font-size: 11.5px; color: #8c6e84; flex-wrap: wrap;
+    }
+    .micro-btn {
+      border: none; background: transparent; color: #8c5a79;
+      font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+    }
+    .micro-btn:hover { color: #d64682; }
+
+    .react-picker {
+      display: none; gap: 4px; background: #fff; border: 1px solid #f0cfe0;
+      padding: 3px 7px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+    .react-picker.open { display: inline-flex; }
+    .react-picker span { cursor: pointer; font-size: 15px; transition: transform 0.15s; }
+    .react-picker span:hover { transform: scale(1.3); }
+
+    /* নিচের কম্পোজার বার */
+    .composer-wrap {
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid #f3dce8;
+      padding: 10px 12px;
+      z-index: 5;
+    }
+
+    .replying-banner {
+      display: none; justify-content: space-between; align-items: center;
+      background: #fdf0f7; border-left: 4px solid #e86b9e;
+      padding: 7px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 13px;
+    }
+    .replying-banner.show { display: flex; }
+
+    .media-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px;
+    }
+    .media-strip:empty { display: none; }
+    .strip-thumb {
+      position: relative; width: 64px; height: 64px; border-radius: 12px;
+      overflow: hidden; flex-shrink: 0; background: #000; border: 2px solid #f2d5e3;
+    }
+    .strip-thumb img, .strip-thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .strip-remove {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: none;
+      border-radius: 50%; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 12px; cursor: pointer;
+    }
+
+    .voice-strip {
+      display: none; align-items: center; gap: 8px; background: #fff2f8;
+      padding: 7px 10px; border-radius: 14px; margin-bottom: 8px;
+    }
+    .voice-strip.show { display: flex; }
+    .voice-strip audio { flex: 1; height: 34px; }
+    .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff3366; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .input-row { display: flex; align-items: flex-end; gap: 7px; }
+    .icon-btn {
+      width: 42px; height: 42px; border: none; border-radius: 50%;
+      background: #fdf0f7; color: #b84276; font-size: 19px; cursor: pointer;
+      display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+    }
+    .icon-btn.recording { background: #ff4275; color: #fff; }
+
+    .chat-input {
+      flex: 1;
+      max-height: 110px;
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 22px;
+      border: 1.5px solid #f0cfe0;
+      background: #fffafd;
+      font-size: 15px;
+      outline: none;
+      resize: none;
+      line-height: 1.4;
+    }
+    .chat-input:focus { border-color: #e86b9e; }
+
+    .send-icon-btn {
+      width: 44px; height: 42px; border: none; border-radius: 50%;
+      background: linear-gradient(135deg, #f06d9e, #c86dd7); color: #fff;
+      font-size: 18px; cursor: pointer; flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(214, 109, 178, 0.35);
+    }
+    .send-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <!-- সিক্রেট পিন লক -->
+  <div class="lock-card" id="lockScreen">
+    <div class="lock-icon">🔐💌</div>
+    <h2>শুধু আমাদের গোপন জায়গা 🤍</h2>
+    <p>ভেতরে ঢুকতে আমাদের স্পেশাল সিক্রেট পিনটি লেখো</p>
+    <input type="password" id="pinInput" class="pin-input" placeholder="সিক্রেট পিন লেখো..." autocomplete="off" />
+    <div class="pin-error" id="pinError"></div>
+    <button type="button" class="unlock-btn" id="unlockBtn" onclick="unlockApp()">ভেতরে ঢোকো ✨</button>
+  </div>
+
+  <!-- চ্যাট অ্যাপ -->
+  <div class="chat-shell" id="chatApp">
+    <div class="chat-header">
+      <div class="header-left">
+        <div class="avatar">💖</div>
+        <div class="header-info">
+          <h1>আমাদের মনের কথা 💌</h1>
+          <div class="live-status" id="liveStatus">সংযুক্ত হচ্ছে...</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="pill-btn" onclick="toggleMoodDrawer()">🥺 মুড</button>
+        <button type="button" class="pill-btn" onclick="lockApp()">🔒</button>
+      </div>
+    </div>
+
+    <!-- দ্রুত মুড কার্ড পাঠানোর ড্রয়ার -->
+    <div class="mood-drawer" id="moodDrawer">
+      <div class="drawer-title">এখন তোমার মনটা কেমন?</div>
+      <div class="chips" id="moodChips">
+        <button type="button" class="chip active" data-val="মন খারাপ 🥺">মন খারাপ 🥺</button>
+        <button type="button" class="chip" data-val="অভিমান করেছি 😤">অভিমান করেছি 😤</button>
+        <button type="button" class="chip" data-val="তোমাকে মিস করছি 💭">মিস করছি 💭</button>
+        <button type="button" class="chip" data-val="টেনশন হচ্ছে 🫂">টেনশন হচ্ছে 🫂</button>
+        <button type="button" class="chip" data-val="খুশি আছি ✨">খুশি আছি ✨</button>
+      </div>
+      <div class="drawer-title">এখন আমার কাছ থেকে কী চাও?</div>
+      <div class="chips" id="needChips">
+        <button type="button" class="chip active" data-val="শুধু শোনো 🫂">শুধু শোনো 🫂</button>
+        <button type="button" class="chip" data-val="সান্ত্বনা দাও 🤍">সান্ত্বনা দাও 🤍</button>
+        <button type="button" class="chip" data-val="আমাকে বোঝাও 🌙">বোঝাও 🌙</button>
+        <button type="button" class="chip" data-val="এখনই কথা বলো 💬">এখনই কথা বলো 💬</button>
+      </div>
+      <button type="button" class="mood-send-btn" onclick="sendMoodCard()">✨ মুড কার্ড পাঠাও</button>
+    </div>
+
+    <!-- চ্যাট মেসেজ লিস্ট -->
+    <div class="chat-body" id="chatBody">
+      <div class="empty-chat" id="emptyChat">
+        💖 যা মুখে বলতে পারো না, এখানে মন খুলে লেখো, ভয়েস দাও বা ছবি-ভিডিও পাঠাও। আমি সবসময় তোমার পাশেই আছি।
+      </div>
+    </div>
+
+    <!-- নিচের কম্পোজার -->
+    <div class="composer-wrap">
+      <div class="replying-banner" id="replyBanner">
+        <div>
+          <strong id="replyBannerTitle" style="color:#b83c72;"></strong>
+          <div id="replyBannerText" style="color:#6e4e66; font-size:12.5px;"></div>
+        </div>
+        <button type="button" class="micro-btn" style="font-size:18px;" onclick="cancelReply()">×</button>
+      </div>
+
+      <div class="media-strip" id="mediaStrip"></div>
+
+      <div class="voice-strip" id="voiceStrip">
+        <span class="rec-dot" id="recDot" style="display:none;"></span>
+        <span id="recStatusText" style="font-size:13px; font-weight:600; color:#c93b6b;"></span>
+        <audio id="voicePreview" controls style="display:none;"></audio>
+        <button type="button" class="micro-btn" onclick="clearVoice()">🗑️</button>
+      </div>
+
+      <div class="input-row">
+        <input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden />
+        <label for="mediaInput" class="icon-btn" title="ছবি বা ভিডিও">📸</label>
+        <button type="button" class="icon-btn" id="recBtn" title="ভয়েস মেসেজ">🎙️</button>
+        <textarea id="msgInput" class="chat-input" rows="1" placeholder="মনের কথা লেখো..."></textarea>
+        <button type="button" class="send-icon-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MY_ROLE = 'partner';
+    const REACTION_EMOJIS = ['❤️', '🫂', '🥺', '😂', '✨'];
+
+    let pollTimer = null;
+    let lastVersion = 0;
+    let messagesMap = new Map();
+    let replyToId = null;
+    let selectedMedia = [];
+    let selectedMood = 'মন খারাপ 🥺';
+    let selectedNeed = 'শুধু শোনো 🫂';
+    let lastTypingPing = 0;
+
+    // লক স্ক্রিন লজিক
+    const lockScreen = document.getElementById('lockScreen');
+    const chatApp = document.getElementById('chatApp');
+    const pinInput = document.getElementById('pinInput');
+    const pinError = document.getElementById('pinError');
+    const unlockBtn = document.getElementById('unlockBtn');
+
+    pinInput.addEventListener('keydown', e => { if (e.key === 'Enter') unlockApp(); });
+
+    function showChatApp() {
+      lockScreen.style.display = 'none';
+      chatApp.style.display = 'flex';
+      fetch('/api/visit', { method: 'POST' }).catch(() => {});
+      fetchChat(true);
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => fetchChat(false), 2500);
+    }
+
+    function showLockScreen() {
+      if (pollTimer) clearInterval(pollTimer);
+      chatApp.style.display = 'none';
+      lockScreen.style.display = 'block';
+      pinInput.value = '';
+      pinError.textContent = '';
+      pinInput.focus();
+    }
+
+    async function checkLock() {
+      try {
+        const res = await fetch('/api/partner/status');
+        const data = await res.json();
+        if (data.unlocked) showChatApp();
+        else showLockScreen();
+      } catch { showLockScreen(); }
+    }
+
+    async function unlockApp() {
+      const pin = pinInput.value.trim();
+      if (!pin) { pinError.textContent = 'আগে পিনটি লেখো 💌'; return; }
+      unlockBtn.disabled = true;
+      try {
+        const res = await fetch('/api/partner/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        if (res.ok) showChatApp();
+        else {
+          pinError.textContent = 'ভুল পিন! আরেকবার চেষ্টা করো।';
+          lockScreen.classList.remove('shake');
+          void lockScreen.offsetWidth;
+          lockScreen.classList.add('shake');
+          pinInput.value = '';
+        }
+      } finally { unlockBtn.disabled = false; }
+    }
+
+    async function lockApp() {
+      await fetch('/api/partner/logout', { method: 'POST' }).catch(() => {});
+      showLockScreen();
+    }
+
+    checkLock();
+
+    // মুড ড্রয়ার সেটআপ
+    function toggleMoodDrawer() {
+      document.getElementById('moodDrawer').classList.toggle('show');
+    }
+    function setupChips(id, setter) {
+      document.querySelectorAll(`#${id} .chip`).forEach(c => {
+        c.addEventListener('click', () => {
+          document.querySelectorAll(`#${id} .chip`).forEach(x => x.classList.remove('active'));
+          c.classList.add('active');
+          setter(c.dataset.val);
+        });
+      });
+    }
+    setupChips('moodChips', v => selectedMood = v);
+    setupChips('needChips', v => selectedNeed = v);
+
+    async function sendMoodCard() {
+      const formData = new FormData();
+      formData.append('mood', selectedMood);
+      formData.append('need', selectedNeed);
+      if (replyToId) formData.append('replyToId', replyToId);
+
+      const res = await fetch('/api/chat/messages', { method: 'POST', body: formData });
+      if (res.ok) {
+        toggleMoodDrawer();
+        cancelReply();
+        fetchChat(true);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+    function formatTime(iso) {
+      return new Date(iso).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // লাইভ চ্যাট ফেচ এবং স্মার্ট DOM আপডেট (যাতে অডিও/ভিডিও না থামে)
+    async function fetchChat(forceScroll = false) {
+      try {
+        const res = await fetch('/api/chat');
+        if (res.status === 401) { showLockScreen(); return; }
+        const data = await res.json();
+
+        // অনলাইন/টাইপিং স্ট্যাটাস আপডেট
+        const statusEl = document.getElementById('liveStatus');
+        statusEl.className = 'live-status';
+        if (data.otherTyping) {
+          statusEl.textContent = '✍️ উত্তর লিখছে...';
+          statusEl.classList.add('typing');
+        } else if (data.otherOnline) {
+          statusEl.textContent = '🟢 এখন অনলাইন আছে';
+          statusEl.classList.add('online');
+        } else {
+          statusEl.textContent = '💌 নিরাপদ প্রাইভেট চ্যাট';
+        }
+
+        if (data.version === lastVersion && !forceScroll) return;
+        lastVersion = data.version;
+
+        syncChatDom(data.messages || [], forceScroll);
+
+        // অপর পক্ষের কোনো মেসেজ আনসিন থাকলে সিন মার্ক করা
+        const hasUnseen = (data.messages || []).some(m => m.sender !== MY_ROLE && !m.seen);
+        if (hasUnseen && document.visibilityState === 'visible') {
+          fetch('/api/chat/seen', { method: 'POST' }).catch(() => {});
+        }
+      } catch {}
+    }
+
+    function buildReactionsHtml(reactions) {
+      const list = [reactions?.partner, reactions?.admin].filter(Boolean);
+      return list.map(e => `<span class="react-pill">${escapeHtml(e)}</span>`).join('');
+    }
+
+    function createMessageNode(m) {
+      const isMine = m.sender === MY_ROLE;
+      const row = document.createElement('div');
+      row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+      row.dataset.msgId = m.id;
+
+      const quotedHtml = m.replyTo
+        ? `<div class="quoted-box" onclick="scrollToMsg('${escapeHtml(m.replyTo.id)}')">
+             <span class="quoted-sender">${m.replyTo.sender === MY_ROLE ? 'তোমার কথা' : 'তার উত্তর'}</span>
+             ${escapeHtml(m.replyTo.snippet)}
+           </div>`
+        : '';
+
+      const moodHtml = (m.mood || m.need)
+        ? `<div class="mood-pill-in-msg">
+             ${m.mood ? `<span class="mood-badge">${escapeHtml(m.mood)}</span>` : ''}
+             ${m.need ? `<span class="mood-badge">চাহিদা: ${escapeHtml(m.need)}</span>` : ''}
+           </div>`
+        : '';
+
+      const mediaHtml = (m.mediaFiles || []).length
+        ? `<div class="bubble-media">${m.mediaFiles.map(f => {
+            const url = `/api/media/${encodeURIComponent(f.filename)}`;
+            return f.type === 'video'
+              ? `<video controls playsinline src="${url}"></video>`
+              : `<a href="${url}" target="_blank"><img src="${url}" alt="photo" /></a>`;
+          }).join('')}</div>`
+        : '';
+
+      const audioHtml = m.audioFile
+        ? `<audio class="bubble-audio" controls src="/api/media/${encodeURIComponent(m.audioFile)}"></audio>`
+        : '';
+
+      row.innerHTML = `
+        <div class="bubble">
+          ${quotedHtml}
+          ${moodHtml}
+          ${m.text ? `<div class="msg-text">${escapeHtml(m.text)}</div>` : ''}
+          ${mediaHtml}
+          ${audioHtml}
+        </div>
+        <div class="reactions-display">${buildReactionsHtml(m.reactions)}</div>
+        <div class="msg-meta-bar">
+          <span>${formatTime(m.createdAt)}</span>
+          ${isMine ? `<span class="seen-text">${m.seen ? '✓✓ দেখেছে' : '✓ গেছে'}</span>` : ''}
+          <button type="button" class="micro-btn" onclick="startReply('${escapeHtml(m.id)}')">↩️ রিপ্লাই</button>
+          <button type="button" class="micro-btn" onclick="toggleReactPicker('${escapeHtml(m.id)}')">😊</button>
+          <div class="react-picker" id="picker-${escapeHtml(m.id)}">
+            ${REACTION_EMOJIS.map(e => `<span onclick="reactMsg('${escapeHtml(m.id)}', '${e}')">${e}</span>`).join('')}
+          </div>
+        </div>
+      `;
+      return row;
+    }
+
+    function syncChatDom(messages, forceScroll) {
+      const chatBody = document.getElementById('chatBody');
+      const emptyChat = document.getElementById('emptyChat');
+      const wasNearBottom = chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight < 120;
+
+      emptyChat.style.display = messages.length ? 'none' : 'block';
+
+      const incomingIds = new Set(messages.map(m => m.id));
+      // ডিলিট হওয়া মেসেজ DOM থেকে সরানো
+      chatBody.querySelectorAll('.msg-row').forEach(node => {
+        if (!incomingIds.has(node.dataset.msgId)) node.remove();
+      });
+
+      let addedNew = false;
+      messages.forEach(m => {
+        messagesMap.set(m.id, m);
+        const existing = chatBody.querySelector(`.msg-row[data-msg-id="${CSS.escape(m.id)}"]`);
+        if (existing) {
+          // শুধু রিয়্যাকশন ও সিন স্ট্যাটাস আপডেট করবে (অডিও/ভিডিওতে হাত দেবে না)
+          const reactEl = existing.querySelector('.reactions-display');
+          if (reactEl) reactEl.innerHTML = buildReactionsHtml(m.reactions);
+          const seenEl = existing.querySelector('.seen-text');
+          if (seenEl) seenEl.textContent = m.seen ? '✓✓ দেখেছে' : '✓ গেছে';
+        } else {
+          chatBody.appendChild(createMessageNode(m));
+          addedNew = true;
+        }
+      });
+
+      if (forceScroll || (addedNew && wasNearBottom)) {
+        chatBody.scrollTop = chatBody.scrollHeight;
+      }
+    }
+
+    function scrollToMsg(id) {
+      const el = document.querySelector(`.msg-row[data-msg-id="${CSS.escape(id)}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // কোট-রিপ্লাই ও রিয়্যাকশন
+    function startReply(id) {
+      const m = messagesMap.get(id);
+      if (!m) return;
+      replyToId = id;
+      document.getElementById('replyBannerTitle').textContent =
+        m.sender === MY_ROLE ? 'নিজের কথায় রিপ্লাই দিচ্ছো' : 'তার উত্তরের রিপ্লাই দিচ্ছো';
+      document.getElementById('replyBannerText').textContent =
+        (m.text || m.mood || (m.mediaFiles?.length ? '📸 ছবি/ভিডিও' : '🎙️ ভয়েস মেসেজ')).slice(0, 70);
+      document.getElementById('replyBanner').classList.add('show');
+      document.getElementById('msgInput').focus();
+    }
+
+    function cancelReply() {
+      replyToId = null;
+      document.getElementById('replyBanner').classList.remove('show');
+    }
+
+    function toggleReactPicker(id) {
+      document.querySelectorAll('.react-picker.open').forEach(p => {
+        if (p.id !== `picker-${id}`) p.classList.remove('open');
+      });
+      const picker = document.getElementById(`picker-${id}`);
+      if (picker) picker.classList.toggle('open');
+    }
+
+    async function reactMsg(id, emoji) {
+      const picker = document.getElementById(`picker-${id}`);
+      if (picker) picker.classList.remove('open');
+      await fetch(`/api/chat/react/${encodeURIComponent(id)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emoji })
+      });
+      fetchChat(false);
+    }
+
+    // টাইপিং ইন্ডিকেটর ও Enter দিয়ে পাঠানো
+    const msgInput = document.getElementById('msgInput');
+    msgInput.addEventListener('input', () => {
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
+      const now = Date.now();
+      if (now - lastTypingPing > 2000) {
+        lastTypingPing = now;
+        fetch('/api/chat/typing', { method: 'POST' }).catch(() => {});
+      }
+    });
+    msgInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // ছবি ও ভিডিও সিলেক্টর
+    const mediaInput = document.getElementById('mediaInput');
+    const mediaStrip = document.getElementById('mediaStrip');
+    mediaInput.addEventListener('change', () => {
+      for (const file of Array.from(mediaInput.files || [])) {
+        if (selectedMedia.length >= 5) { alert('একবারে সর্বোচ্চ ৫টি ফাইল পাঠানো যাবে।'); break; }
+        if (file.size > 50 * 1024 * 1024) { alert(`"${file.name}" ৫০ MB-এর বেশি!`); continue; }
+        selectedMedia.push({ file, url: URL.createObjectURL(file) });
+      }
+      mediaInput.value = '';
+      renderMediaStrip();
+    });
+
+    function renderMediaStrip() {
+      mediaStrip.innerHTML = selectedMedia.map((item, i) => `
+        <div class="strip-thumb">
+          ${item.file.type.startsWith('video/')
+            ? `<video src="${item.url}" muted playsinline></video>`
+            : `<img src="${item.url}" alt="preview" />`}
+          <button type="button" class="strip-remove" onclick="removeMedia(${i})">×</button>
+        </div>
+      `).join('');
+    }
+    function removeMedia(i) {
+      URL.revokeObjectURL(selectedMedia[i].url);
+      selectedMedia.splice(i, 1);
+      renderMediaStrip();
+    }
+    function clearMedia() {
+      selectedMedia.forEach(item => URL.revokeObjectURL(item.url));
+      selectedMedia = [];
+      renderMediaStrip();
+    }
+
+    // ভয়েস রেকর্ডার
+    let mediaRecorder = null, audioChunks = [], recordedBlob = null;
+    let isRecording = false, recTimer = null, recSeconds = 0, previewUrl = null;
+    const recBtn = document.getElementById('recBtn');
+    const voiceStrip = document.getElementById('voiceStrip');
+    const recDot = document.getElementById('recDot');
+    const recStatusText = document.getElementById('recStatusText');
+    const voicePreview = document.getElementById('voicePreview');
+
+    function fmtSec(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function clearVoice() {
+      if (isRecording && mediaRecorder) mediaRecorder.stop();
+      isRecording = false;
+      clearInterval(recTimer);
+      recordedBlob = null; recSeconds = 0;
+      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+      voicePreview.src = '';
+      voicePreview.style.display = 'none';
+      recDot.style.display = 'none';
+      recStatusText.textContent = '';
+      voiceStrip.classList.remove('show');
+      recBtn.classList.remove('recording');
+      recBtn.textContent = '🎙️';
+    }
+
+    recBtn.addEventListener('click', async () => {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+          const mime = preferred.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          audioChunks = [];
+          recordedBlob = null;
+          if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            if (!audioChunks.length) return;
+            recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || mime || 'audio/webm' });
+            previewUrl = URL.createObjectURL(recordedBlob);
+            voicePreview.src = previewUrl;
+            voicePreview.style.display = 'block';
+            recDot.style.display = 'none';
+            recStatusText.textContent = '';
+          };
+
+          mediaRecorder.start();
+          isRecording = true; recSeconds = 0;
+          voiceStrip.classList.add('show');
+          voicePreview.style.display = 'none';
+          recDot.style.display = 'inline-block';
+          recStatusText.textContent = 'রেকর্ড হচ্ছে 00:00';
+          recBtn.classList.add('recording');
+          recBtn.textContent = '⏹️';
+
+          recTimer = setInterval(() => {
+            recSeconds++;
+            recStatusText.textContent = `রেকর্ড হচ্ছে ${fmtSec(recSeconds)}`;
+          }, 1000);
+        } catch {
+          alert('ভয়েস পাঠাতে মাইক্রোফোনের অনুমতি (Allow) দিতে হবে।');
+        }
+      } else {
+        isRecording = false;
+        clearInterval(recTimer);
+        recBtn.classList.remove('recording');
+        recBtn.textContent = '🎙️';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      }
+    });
+
+    // মেসেজ পাঠানো
+    async function sendMessage() {
+      if (isRecording) { alert('আগে ভয়েস রেকর্ডিং থামাও (⏹️)।'); return; }
+      const text = msgInput.value.trim();
+      if (!text && !recordedBlob && selectedMedia.length === 0) return;
+
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append('text', text);
+        if (replyToId) formData.append('replyToId', replyToId);
+        if (recordedBlob) {
+          const ext = recordedBlob.type.includes('mp4') ? 'm4a' : 'webm';
+          formData.append('voice', recordedBlob, `voice.${ext}`);
+          formData.append('duration', fmtSec(recSeconds));
+        }
+        selectedMedia.forEach(item => formData.append('media', item.file));
+
+        const res = await fetch('/api/chat/messages', { method: 'POST', body: formData });
+        if (res.status === 401) { showLockScreen(); return; }
+        if (res.ok) {
+          msgInput.value = '';
+          msgInput.style.height = 'auto';
+          cancelReply();
+          clearVoice();
+          clearMedia();
+          fetchChat(true);
+        } else {
+          const err = await res.json().catch(() => ({}));
+          alert(err.error || 'পাঠাতে সমস্যা হয়েছে।');
+        }
+      } catch {
+        alert('নেটওয়ার্ক সমস্যা! আবার চেষ্টা করো।');
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
