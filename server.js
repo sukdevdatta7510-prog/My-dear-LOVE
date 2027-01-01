@@ -5,6 +5,9 @@ const crypto = require('crypto');
 const multer = require('multer');
 
 const app = express();
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '123456';
 const PARTNER_PIN = process.env.PARTNER_PIN || '1402';
