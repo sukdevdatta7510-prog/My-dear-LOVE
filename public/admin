@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>প্রাইভেট চ্যাট ও ট্র্যাকিং 🔐</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', sans-serif; }
+    body {
+      height: 100dvh;
+      background: #f5eef3;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      color: #3a2634;
+    }
+
+    .login-box {
+      width: 92%; max-width: 380px; background: #fff; padding: 32px;
+      border-radius: 24px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.08); text-align: center;
+    }
+    .login-box h2 { margin-bottom: 8px; }
+    .login-box p { font-size: 14px; color: #7a5c72; margin-bottom: 18px; }
+    .login-box input {
+      width: 100%; padding: 12px 15px; border-radius: 12px;
+      border: 1.5px solid #e6cfe0; margin-bottom: 14px; font-size: 15px; outline: none;
+    }
+    .login-box button {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: #d95b90; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+
+    .admin-shell {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      max-width: 820px;
+      height: 100dvh;
+      background: #fff;
+      box-shadow: 0 12px 45px rgba(0, 0, 0, 0.08);
+    }
+    @media (min-width: 860px) {
+      .admin-shell { height: 94dvh; border-radius: 24px; overflow: hidden; }
+    }
+
+    .topbar {
+      padding: 12px 16px;
+      background: #3d2437;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .topbar-left h1 { font-size: 16.5px; }
+    .live-status { font-size: 12px; color: #f0cde0; }
+    .live-status.online { color: #8dffb0; font-weight: 600; }
+    .live-status.typing { color: #ffd166; font-weight: 600; }
+
+    .top-tabs { display: flex; gap: 6px; align-items: center; }
+    .top-tab {
+      border: none; padding: 7px 13px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); color: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .top-tab.active { background: #e86b9e; }
+
+    /* চ্যাট ভিউ */
+    .chat-view { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #faf4f8; }
+    .chat-body {
+      flex: 1; overflow-y: auto; padding: 16px 14px 20px;
+      display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth;
+    }
+    .empty-chat { margin: auto; text-align: center; color: #8c6e84; padding: 24px; }
+
+    .msg-row { display: flex; flex-direction: column; max-width: 84%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 11px 14px; border-radius: 20px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); word-break: break-word; min-width: 80px;
+    }
+    .msg-row.mine .bubble {
+      background: linear-gradient(135deg, #6e48aa, #9d50bb);
+      color: #fff; border-bottom-right-radius: 6px;
+    }
+    .msg-row.theirs .bubble {
+      background: #fff; color: #3d2437; border: 1px solid #f2d5e3; border-bottom-left-radius: 6px;
+    }
+
+    .quoted-box {
+      font-size: 12.5px; padding: 6px 10px; border-radius: 10px; margin-bottom: 7px;
+      border-left: 3px solid currentColor; background: rgba(0, 0, 0, 0.14); cursor: pointer;
+    }
+    .msg-row.theirs .quoted-box { background: #faf1f6; color: #6e4e66; border-left-color: #9d50bb; }
+    .quoted-sender { font-weight: 700; font-size: 11.5px; display: block; }
+
+    .mood-pill-in-msg { display: inline-flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .mood-badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #ffeaf3; color: #b54072; }
+
+    .msg-text { font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
+
+    .bubble-media {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px; margin-top: 6px;
+    }
+    .media-card {
+      background: rgba(0, 0, 0, 0.04); border-radius: 12px; overflow: hidden;
+    }
+    .media-card img, .media-card video {
+      width: 100%; max-height: 220px; object-fit: cover; display: block; background: #000;
+    }
+    .dl-mini {
+      display: block; text-align: center; padding: 5px; font-size: 11.5px; font-weight: 600;
+      text-decoration: none; background: rgba(255, 255, 255, 0.9); color: #8c3460;
+    }
+
+    .audio-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .audio-row audio { width: 215px; max-width: 100%; height: 36px; }
+
+    .reactions-display { display: flex; gap: 4px; margin-top: -8px; z-index: 2; padding: 0 6px; }
+    .react-pill {
+      background: #fff; border: 1px solid #f0d3e2; border-radius: 999px;
+      padding: 1px 7px; font-size: 13px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .msg-meta-bar {
+      display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 0 4px;
+      font-size: 11.5px; color: #8c6e84; flex-wrap: wrap;
+    }
+    .micro-btn {
+      border: none; background: transparent; color: #785570;
+      font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+    }
+    .micro-btn:hover { color: #d64682; }
+    .react-picker {
+      display: none; gap: 4px; background: #fff; border: 1px solid #f0cfe0;
+      padding: 3px 7px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+    .react-picker.open { display: inline-flex; }
+    .react-picker span { cursor: pointer; font-size: 15px; }
+
+    /* কম্পোজার */
+    .composer-wrap { background: #fff; border-top: 1px solid #eedbe6; padding: 10px 12px; }
+    .replying-banner {
+      display: none; justify-content: space-between; align-items: center;
+      background: #f5effc; border-left: 4px solid #8a56c2;
+      padding: 7px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 13px;
+    }
+    .replying-banner.show { display: flex; }
+
+    .media-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+    .media-strip:empty { display: none; }
+    .strip-thumb {
+      position: relative; width: 62px; height: 62px; border-radius: 12px;
+      overflow: hidden; flex-shrink: 0; background: #000;
+    }
+    .strip-thumb img, .strip-thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .strip-remove {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: none;
+      border-radius: 50%; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 12px; cursor: pointer;
+    }
+
+    .voice-strip {
+      display: none; align-items: center; gap: 8px; background: #f6effc;
+      padding: 7px 10px; border-radius: 14px; margin-bottom: 8px;
+    }
+    .voice-strip.show { display: flex; }
+    .voice-strip audio { flex: 1; height: 34px; }
+    .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff3366; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .input-row { display: flex; align-items: flex-end; gap: 7px; }
+    .icon-btn {
+      width: 42px; height: 42px; border: none; border-radius: 50%;
+      background: #f5effc; color: #6e48aa; font-size: 19px; cursor: pointer;
+      display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+    }
+    .icon-btn.recording { background: #ff4275; color: #fff; }
+    .chat-input {
+      flex: 1; max-height: 110px; min-height: 42px; padding: 10px 14px;
+      border-radius: 22px; border: 1.5px solid #e6d5eb; background: #fcfafd;
+      font-size: 15px; outline: none; resize: none; line-height: 1.4;
+    }
+    .send-icon-btn {
+      width: 44px; height: 42px; border: none; border-radius: 50%;
+      background: linear-gradient(135deg, #6e48aa, #c86dd7); color: #fff;
+      font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+    .send-icon-btn:disabled { opacity: 0.5; }
+
+    /* ট্র্যাকিং ভিউ */
+    .tracking-view {
+      display: none; flex: 1; overflow-y: auto; padding: 20px; background: #f9f3f7;
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .stat-card { background: #fff; padding: 16px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04); }
+    .stat-card span { font-size: 12.5px; color: #87687e; }
+    .stat-card strong { display: block; font-size: 21px; margin-top: 4px; color: #3d2437; }
+    .visit-item {
+      background: #fff; padding: 13px 16px; border-radius: 14px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box" id="loginBox">
+    <h2>🔐 প্রাইভেট অ্যাডমিন ও ট্র্যাকিং</h2>
+    <p>চ্যাট ও ভিজিট ট্র্যাকিং দেখতে পাসওয়ার্ড দাও</p>
+    <input type="password" id="passInput" placeholder="পাসওয়ার্ড লেখো..." />
+    <button onclick="login()">প্রবেশ করো</button>
+  </div>
+
+  <div class="admin-shell" id="adminApp">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>💌 প্রাইভেট চ্যাট ও ট্র্যাকিং</h1>
+        <div class="live-status" id="liveStatus">লোড হচ্ছে...</div>
+      </div>
+      <div class="top-tabs">
+        <button class="top-tab active" id="tabChat" onclick="switchTab('chat')">💬 লাইভ চ্যাট</button>
+        <button class="top-tab" id="tabTrack" onclick="switchTab('tracking')">📊 ট্র্যাকিং</button>
+        <button class="top-tab" onclick="logout()">লগআউট</button>
+      </div>
+    </div>
+
+    <!-- ট্যাব ১: ফুল টু-ওয়ে চ্যাট -->
+    <div class="chat-view" id="chatView">
+      <div class="chat-body" id="chatBody">
+        <div class="empty-chat" id="emptyChat">এখনো কোনো চ্যাট শুরু হয়নি 💌</div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="replying-banner" id="replyBanner">
+          <div>
+            <strong id="replyBannerTitle" style="color:#6e48aa;"></strong>
+            <div id="replyBannerText" style="color:#6e4e66; font-size:12.5px;"></div>
+          </div>
+          <button type="button" class="micro-btn" style="font-size:18px;" onclick="cancelReply()">×</button>
+        </div>
+
+        <div class="media-strip" id="mediaStrip"></div>
+
+        <div class="voice-strip" id="voiceStrip">
+          <span class="rec-dot" id="recDot" style="display:none;"></span>
+          <span id="recStatusText" style="font-size:13px; font-weight:600; color:#6e48aa;"></span>
+          <audio id="voicePreview" controls style="display:none;"></audio>
+          <button type="button" class="micro-btn" onclick="clearVoice()">🗑️</button>
+        </div>
+
+        <div class="input-row">
+          <input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden />
+          <label for="mediaInput" class="icon-btn" title="ছবি বা ভিডিও">📸</label>
+          <button type="button" class="icon-btn" id="recBtn" title="ভয়েস মেসেজ">🎙️</button>
+          <textarea id="msgInput" class="chat-input" rows="1" placeholder="তাকে উত্তর লেখো..."></textarea>
+          <button type="button" class="send-icon-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ট্যাব ২: প্রাইভেট ট্র্যাকিং ও ভিজিট লগ -->
+    <div class="tracking-view" id="trackingView">
+      <div class="stats">
+        <div class="stat-card"><span>মোট মেসেজ</span><strong id="statTotal">0</strong></div>
+        <div class="stat-card"><span>তার পাঠানো মেসেজ</span><strong id="statPartner">0</strong></div>
+        <div class="stat-card"><span>ছবি / ভিডিও</span><strong id="statMedia">0</strong></div>
+        <div class="stat-card"><span>ভয়েস মেসেজ</span><strong id="statVoice">0</strong></div>
+        <div class="stat-card"><span>মোট ভিজিট</span><strong id="statVisits">0</strong></div>
+      </div>
+      <h3 style="margin-bottom:12px; font-size:16px;">👀 ওয়েবসাইট ভিজিট লগ</h3>
+      <div id="visitsList"></div>
+    </div>
+  </div>
+
+  <script>
+    const MY_ROLE = 'admin';
+    const REACTION_EMOJIS = ['❤️', '🫂', '🥺', '😂', '✨'];
+
+    let adminPass = sessionStorage.getItem('adminPass') || '';
+    let pollTimer = null;
+    let lastVersion = 0;
+    let messagesMap = new Map();
+    let replyToId = null;
+    let selectedMedia = [];
+    let lastTypingPing = 0;
+
+    document.getElementById('passInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') login();
+    });
+
+    if (adminPass) initAdmin();
+
+    async function login() {
+      const input = document.getElementById('passInput').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: input })
+      });
+      if (res.ok) {
+        adminPass = input;
+        sessionStorage.setItem('adminPass', adminPass);
+        initAdmin();
+      } else alert('পাসওয়ার্ড ভুল হয়েছে!');
+    }
+
+    function logout() {
+      sessionStorage.removeItem('adminPass');
+      location.reload();
+    }
+
+    function initAdmin() {
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('adminApp').style.display = 'flex';
+      fetchAdminData(true);
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => fetchAdminData(false), 2500);
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabChat').classList.toggle('active', tab === 'chat');
+      document.getElementById('tabTrack').classList.toggle('active', tab === 'tracking');
+      document.getElementById('chatView').style.display = tab === 'chat' ? 'flex' : 'none';
+      document.getElementById('trackingView').style.display = tab === 'tracking' ? 'block' : 'none';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+    function formatTime(iso) {
+      return new Date(iso).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+    }
+    function formatFullTime(iso) {
+      return new Date(iso).toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    async function fetchAdminData(forceScroll = false) {
+      try {
+        const res = await fetch('/api/admin/data?live=1', {
+          headers: { 'x-admin-password': adminPass }
+        });
+        if (res.status === 401) {
+          sessionStorage.removeItem('adminPass');
+          location.reload();
+          return;
+        }
+        const data = await res.json();
+
+        const statusEl = document.getElementById('liveStatus');
+        statusEl.className = 'live-status';
+        if (data.otherTyping) {
+          statusEl.textContent = '✍️ সে এখন লিখছে...';
+          statusEl.classList.add('typing');
+        } else if (data.otherOnline) {
+          statusEl.textContent = '🟢 সে এখন অনলাইন আছে';
+          statusEl.classList.add('online');
+        } else if (data.otherLastSeen) {
+          statusEl.textContent = `সর্বশেষ অনলাইন: ${formatTime(new Date(data.otherLastSeen).toISOString())}`;
+        } else {
+          statusEl.textContent = 'অফলাইন';
+        }
+
+        if (data.version === lastVersion && !forceScroll) return;
+        lastVersion = data.version;
+
+        const messages = data.messages || [];
+        const visits = data.visits || [];
+
+        syncChatDom(messages, forceScroll);
+        renderTracking(messages, visits);
+
+        // তার কোনো মেসেজ আনসিন থাকলে সিন মার্ক করা
+        const hasUnseen = messages.some(m => m.sender === 'partner' && !m.seen);
+        if (hasUnseen && document.visibilityState === 'visible') {
+          fetch('/api/admin/seen', {
+            method: 'POST',
+            headers: { 'x-admin-password': adminPass }
+          }).catch(() => {});
+        }
+      } catch {}
+    }
+
+    function renderTracking(messages, visits) {
+      document.getElementById('statTotal').textContent = messages.length;
+      document.getElementById('statPartner').textContent = messages.filter(m => m.sender === 'partner').length;
+      document.getElementById('statMedia').textContent = messages.reduce((s, m) => s + (m.mediaFiles?.length || 0), 0);
+      document.getElementById('statVoice').textContent = messages.filter(m => m.audioFile).length;
+      document.getElementById('statVisits').textContent = visits.length;
+
+      const vEl = document.getElementById('visitsList');
+      if (!visits.length) {
+        vEl.innerHTML = '<div style="color:#8c6e84; text-align:center; padding:30px;">এখনো কোনো ভিজিট লগ নেই</div>';
+        return;
+      }
+      vEl.innerHTML = visits.map(v => `
+        <div class="visit-item">
+          <span>🕒 ${formatFullTime(v.time)}</span>
+          <strong>${escapeHtml(v.device)}</strong>
+        </div>
+      `).join('');
+    }
+
+    function buildReactionsHtml(reactions) {
+      const list = [reactions?.partner, reactions?.admin].filter(Boolean);
+      return list.map(e => `<span class="react-pill">${escapeHtml(e)}</span>`).join('');
+    }
+
+    function createMessageNode(m) {
+      const isMine = m.sender === MY_ROLE;
+      const row = document.createElement('div');
+      row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+      row.dataset.msgId = m.id;
+
+      const quotedHtml = m.replyTo
+        ? `<div class="quoted-box" onclick="scrollToMsg('${escapeHtml(m.replyTo.id)}')">
+             <span class="quoted-sender">${m.replyTo.sender === MY_ROLE ? 'তোমার কথা' : 'তার কথা'}</span>
+             ${escapeHtml(m.replyTo.snippet)}
+           </div>`
+        : '';
+
+      const moodHtml = (m.mood || m.need)
+        ? `<div class="mood-pill-in-msg">
+             ${m.mood ? `<span class="mood-badge">${escapeHtml(m.mood)}</span>` : ''}
+             ${m.need ? `<span class="mood-badge">চাহিদা: ${escapeHtml(m.need)}</span>` : ''}
+           </div>`
+        : '';
+
+      const mediaHtml = (m.mediaFiles || []).length
+        ? `<div class="bubble-media">${m.mediaFiles.map(f => {
+            const url = `/api/media/${encodeURIComponent(f.filename)}`;
+            return `
+              <div class="media-card">
+                ${f.type === 'video'
+                  ? `<video controls playsinline src="${url}"></video>`
+                  : `<a href="${url}" target="_blank"><img src="${url}" alt="photo" /></a>`}
+                <a class="dl-mini" href="${url}?download=1">⬇️ সেভ করো</a>
+              </div>`;
+          }).join('')}</div>`
+        : '';
+
+      const audioHtml = m.audioFile
+        ? `<div class="audio-row">
+             <audio controls src="/api/media/${encodeURIComponent(m.audioFile)}"></audio>
+             <a class="dl-mini" style="border-radius:8px; padding:5px 8px;" href="/api/media/${encodeURIComponent(m.audioFile)}?download=1">⬇️</a>
+           </div>`
+        : '';
+
+      row.innerHTML = `
+        <div class="bubble">
+          ${quotedHtml}
+          ${moodHtml}
+          ${m.text ? `<div class="msg-text">${escapeHtml(m.text)}</div>` : ''}
+          ${mediaHtml}
+          ${audioHtml}
+        </div>
+        <div class="reactions-display">${buildReactionsHtml(m.reactions)}</div>
+        <div class="msg-meta-bar">
+          <span>${formatTime(m.createdAt)}</span>
+          ${isMine ? `<span class="seen-text">${m.seen ? '✓✓ সে দেখেছে' : '✓ গেছে'}</span>` : ''}
+          <button type="button" class="micro-btn" onclick="startReply('${escapeHtml(m.id)}')">↩️ রিপ্লাই</button>
+          <button type="button" class="micro-btn" onclick="toggleReactPicker('${escapeHtml(m.id)}')">😊</button>
+          <button type="button" class="micro-btn" onclick="deleteMsg('${escapeHtml(m.id)}')">🗑️</button>
+          <div class="react-picker" id="picker-${escapeHtml(m.id)}">
+            ${REACTION_EMOJIS.map(e => `<span onclick="reactMsg('${escapeHtml(m.id)}', '${e}')">${e}</span>`).join('')}
+          </div>
+        </div>
+      `;
+      return row;
+    }
+
+    function syncChatDom(messages, forceScroll) {
+      const chatBody = document.getElementById('chatBody');
+      const emptyChat = document.getElementById('emptyChat');
+      const wasNearBottom = chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight < 120;
+
+      emptyChat.style.display = messages.length ? 'none' : 'block';
+
+      const incomingIds = new Set(messages.map(m => m.id));
+      chatBody.querySelectorAll('.msg-row').forEach(node => {
+        if (!incomingIds.has(node.dataset.msgId)) node.remove();
+      });
+
+      let addedNew = false;
+      messages.forEach(m => {
+        messagesMap.set(m.id, m);
+        const existing = chatBody.querySelector(`.msg-row[data-msg-id="${CSS.escape(m.id)}"]`);
+        if (existing) {
+          const reactEl = existing.querySelector('.reactions-display');
+          if (reactEl) reactEl.innerHTML = buildReactionsHtml(m.reactions);
+          const seenEl = existing.querySelector('.seen-text');
+          if (seenEl) seenEl.textContent = m.seen ? '✓✓ সে দেখেছে' : '✓ গেছে';
+        } else {
+          chatBody.appendChild(createMessageNode(m));
+          addedNew = true;
+        }
+      });
+
+      if (forceScroll || (addedNew && wasNearBottom)) {
+        chatBody.scrollTop = chatBody.scrollHeight;
+      }
+    }
+
+    function scrollToMsg(id) {
+      const el = document.querySelector(`.msg-row[data-msg-id="${CSS.escape(id)}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function startReply(id) {
+      const m = messagesMap.get(id);
+      if (!m) return;
+      replyToId = id;
+      document.getElementById('replyBannerTitle').textContent =
+        m.sender === MY_ROLE ? 'নিজের মেসেজে রিপ্লাই' : 'তার মেসেজে রিপ্লাই';
+      document.getElementById('replyBannerText').textContent =
+        (m.text || m.mood || (m.mediaFiles?.length ? '📸 ছবি/ভিডিও' : '🎙️ ভয়েস মেসেজ')).slice(0, 70);
+      document.getElementById('replyBanner').classList.add('show');
+      document.getElementById('msgInput').focus();
+    }
+
+    function cancelReply() {
+      replyToId = null;
+      document.getElementById('replyBanner').classList.remove('show');
+    }
+
+    function toggleReactPicker(id) {
+      document.querySelectorAll('.react-picker.open').forEach(p => {
+        if (p.id !== `picker-${id}`) p.classList.remove('open');
+      });
+      const picker = document.getElementById(`picker-${id}`);
+      if (picker) picker.classList.toggle('open');
+    }
+
+    async function reactMsg(id, emoji) {
+      const picker = document.getElementById(`picker-${id}`);
+      if (picker) picker.classList.remove('open');
+      await fetch(`/api/admin/react/${encodeURIComponent(id)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPass },
+        body: JSON.stringify({ emoji })
+      });
+      fetchAdminData(false);
+    }
+
+    async function deleteMsg(id) {
+      if (!confirm('মেসেজটি কি ডিলিট করবে?')) return;
+      await fetch(`/api/admin/messages/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-password': adminPass }
+      });
+      fetchAdminData(false);
+    }
+
+    const msgInput = document.getElementById('msgInput');
+    msgInput.addEventListener('input', () => {
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
+      const now = Date.now();
+      if (now - lastTypingPing > 2000) {
+        lastTypingPing = now;
+        fetch('/api/admin/typing', {
+          method: 'POST',
+          headers: { 'x-admin-password': adminPass }
+        }).catch(() => {});
+      }
+    });
+    msgInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // ছবি ও ভিডিও সিলেক্টর
+    const mediaInput = document.getElementById('mediaInput');
+    const mediaStrip = document.getElementById('mediaStrip');
+    mediaInput.addEventListener('change', () => {
+      for (const file of Array.from(mediaInput.files || [])) {
+        if (selectedMedia.length >= 5) { alert('একবারে সর্বোচ্চ ৫টি ফাইল পাঠানো যাবে।'); break; }
+        if (file.size > 50 * 1024 * 1024) { alert(`"${file.name}" ৫০ MB-এর বেশি!`); continue; }
+        selectedMedia.push({ file, url: URL.createObjectURL(file) });
+      }
+      mediaInput.value = '';
+      renderMediaStrip();
+    });
+
+    function renderMediaStrip() {
+      mediaStrip.innerHTML = selectedMedia.map((item, i) => `
+        <div class="strip-thumb">
+          ${item.file.type.startsWith('video/')
+            ? `<video src="${item.url}" muted playsinline></video>`
+            : `<img src="${item.url}" alt="preview" />`}
+          <button type="button" class="strip-remove" onclick="removeMedia(${i})">×</button>
+        </div>
+      `).join('');
+    }
+    function removeMedia(i) {
+      URL.revokeObjectURL(selectedMedia[i].url);
+      selectedMedia.splice(i, 1);
+      renderMediaStrip();
+    }
+    function clearMedia() {
+      selectedMedia.forEach(item => URL.revokeObjectURL(item.url));
+      selectedMedia = [];
+      renderMediaStrip();
+    }
+
+    // ভয়েস রেকর্ডার
+    let mediaRecorder = null, audioChunks = [], recordedBlob = null;
+    let isRecording = false, recTimer = null, recSeconds = 0, previewUrl = null;
+    const recBtn = document.getElementById('recBtn');
+    const voiceStrip = document.getElementById('voiceStrip');
+    const recDot = document.getElementById('recDot');
+    const recStatusText = document.getElementById('recStatusText');
+    const voicePreview = document.getElementById('voicePreview');
+
+    function fmtSec(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function clearVoice() {
+      if (isRecording && mediaRecorder) mediaRecorder.stop();
+      isRecording = false;
+      clearInterval(recTimer);
+      recordedBlob = null; recSeconds = 0;
+      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+      voicePreview.src = '';
+      voicePreview.style.display = 'none';
+      recDot.style.display = 'none';
+      recStatusText.textContent = '';
+      voiceStrip.classList.remove('show');
+      recBtn.classList.remove('recording');
+      recBtn.textContent = '🎙️';
+    }
+
+    recBtn.addEventListener('click', async () => {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+          const mime = preferred.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          audioChunks = []; recordedBlob = null;
+          if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            if (!audioChunks.length) return;
+            recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || mime || 'audio/webm' });
+            previewUrl = URL.createObjectURL(recordedBlob);
+            voicePreview.src = previewUrl;
+            voicePreview.style.display = 'block';
+            recDot.style.display = 'none';
+            recStatusText.textContent = '';
+          };
+
+          mediaRecorder.start();
+          isRecording = true; recSeconds = 0;
+          voiceStrip.classList.add('show');
+          voicePreview.style.display = 'none';
+          recDot.style.display = 'inline-block';
+          recStatusText.textContent = 'রেকর্ড হচ্ছে 00:00';
+          recBtn.classList.add('recording');
+          recBtn.textContent = '⏹️';
+
+          recTimer = setInterval(() => {
+            recSeconds++;
+            recStatusText.textContent = `রেকর্ড হচ্ছে ${fmtSec(recSeconds)}`;
+          }, 1000);
+        } catch { alert('মাইক্রোফোনের অনুমতি (Allow) দিতে হবে।'); }
+      } else {
+        isRecording = false;
+        clearInterval(recTimer);
+        recBtn.classList.remove('recording');
+        recBtn.textContent = '🎙️';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      }
+    });
+
+    async function sendMessage() {
+      if (isRecording) { alert('আগে ভয়েস রেকর্ডিং থামাও (⏹️)।'); return; }
+      const text = msgInput.value.trim();
+      if (!text && !recordedBlob && selectedMedia.length === 0) return;
+
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append('text', text);
+        if (replyToId) formData.append('replyToId', replyToId);
+        if (recordedBlob) {
+          const ext = recordedBlob.type.includes('mp4') ? 'm4a' : 'webm';
+          formData.append('voice', recordedBlob, `voice.${ext}`);
+          formData.append('duration', fmtSec(recSeconds));
+        }
+        selectedMedia.forEach(item => formData.append('media', item.file));
+
+        const res = await fetch('/api/admin/messages', {
+          method: 'POST',
+          headers: { 'x-admin-password': adminPass },
+          body: formData
+        });
+        if (res.ok) {
+          msgInput.value = '';
+          msgInput.style.height = 'auto';
+          cancelReply();
+          clearVoice();
+          clearMedia();
+          fetchAdminData(true);
+        } else {
+          const err = await res.json().catch(() => ({}));
+          alert(err.error || 'পাঠাতে সমস্যা হয়েছে।');
+        }
+      } catch {
+        alert('নেটওয়ার্ক সমস্যা! আবার চেষ্টা করো।');
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
